@@ -15,6 +15,27 @@
 - 支持 CLIP、SmartCLIP、LongCLIP、BGE-VL、MetaCLIP、OpenCLIP 和 VISTA；
 - 提供统一的离线特征评估、数据集统计和实验结果图复现流程。
 
+## 实验结果
+
+以下分析图展示了句法感知对齐对图像-文本表示空间的影响。所有图片均可通过
+`scripts/evaluate/generate_figures.py` 复现，具体命令参见
+[评估文档](docs/zh-CN/evaluation.md)。
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/assets/results/syntax_interference_correlation.png" alt="句法结构与干扰相关性"><br><b>句法结构与干扰相关性</b></td>
+    <td align="center" width="50%"><img src="docs/assets/results/similarity_margin_distribution.png" alt="相似度间隔分布"><br><b>正负文本相似度间隔</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/assets/results/anchor_relative_pca.png" alt="锚点相对 PCA 分布"><br><b>相对锚点的 PCA 分布</b></td>
+    <td align="center" width="50%"><img src="docs/assets/results/structure_pca.png" alt="表示结构 PCA"><br><b>聚类结构与半径</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/assets/results/triplet_distance_comparison.png" alt="三元组距离对比"><br><b>正样本与随机负样本距离</b></td>
+    <td align="center" width="50%"><img src="docs/assets/results/distribution_overlap_ratio.png" alt="分布重叠率"><br><b>分布重叠率</b></td>
+  </tr>
+</table>
+
 ## 论文流程
 
 | 论文阶段 | 功能 | 主要入口 |

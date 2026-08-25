@@ -18,6 +18,28 @@ hard negatives.
   OpenCLIP, and VISTA.
 - Reproducible retrieval metrics, dataset statistics, and retained figures.
 
+## Experimental Results
+
+The following analyses visualize how syntax-aware alignment changes the
+image-text representation space. The figures are reproducible with
+`scripts/evaluate/generate_figures.py`; see the
+[evaluation guide](docs/en/evaluation.md) for the corresponding commands.
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/assets/results/syntax_interference_correlation.png" alt="Syntax-interference correlation"><br><b>Syntax-interference correlation</b></td>
+    <td align="center" width="50%"><img src="docs/assets/results/similarity_margin_distribution.png" alt="Similarity margin distribution"><br><b>Positive-negative similarity margin</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/assets/results/anchor_relative_pca.png" alt="Anchor-relative PCA"><br><b>Anchor-relative PCA distribution</b></td>
+    <td align="center" width="50%"><img src="docs/assets/results/structure_pca.png" alt="Representation structure PCA"><br><b>Cluster structure and radius</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/assets/results/triplet_distance_comparison.png" alt="Triplet distance comparison"><br><b>Positive and random-negative distances</b></td>
+    <td align="center" width="50%"><img src="docs/assets/results/distribution_overlap_ratio.png" alt="Distribution overlap ratio"><br><b>Distribution overlap ratio</b></td>
+  </tr>
+</table>
+
 ## Method Pipeline
 
 | Paper stage | Purpose | Main entry point |
