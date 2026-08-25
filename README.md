@@ -49,11 +49,28 @@ repository. For a complete reproduction, copy `configs/paths.example.json` to
 
 The final paper model consists of two mapping-network checkpoints:
 
-- `image_encoder.pt`: image-side projection encoder;
-- `text_encoder.pt`: text-side projection encoder.
+- [`image_encoder.pt`](https://github.com/1928908522/syntax-aware-image-text-alignment/releases/download/v0.1.0/image_encoder.pt): image-side projection encoder;
+- [`text_encoder.pt`](https://github.com/1928908522/syntax-aware-image-text-alignment/releases/download/v0.1.0/text_encoder.pt): text-side projection encoder.
 
 Historical files named `mappingI/stage3-better.pt` and
 `mappingT/stage3-better.pt` correspond to these components respectively.
+
+Download both checkpoints from the
+[v0.1.0 pretrained-model release](https://github.com/1928908522/syntax-aware-image-text-alignment/releases/tag/v0.1.0).
+The release also contains `model_config.json` and `SHA256SUMS.txt`. Both
+encoders use `MappingNetwork` with 768 input/output dimensions, a 1024-wide
+hidden representation, 10 residual layers, and dropout 0.2. They operate on
+features produced by CLIP ViT-L/14.
+
+Verify the downloaded files before use:
+
+```text
+409030f7b31e730cb7f84a64c23330ef37b4110fe4943ff54fdcaec62cf71d4a  image_encoder.pt
+119e18fcd4e3d3bc120393af70d20079c26c7d184cb8083a4ab387d7e167404c  text_encoder.pt
+```
+
+The checkpoints are distributed as GitHub Release assets rather than being
+stored in Git history, keeping ordinary clones lightweight.
 
 ## Documentation
 

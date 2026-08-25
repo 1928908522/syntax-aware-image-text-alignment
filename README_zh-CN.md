@@ -45,11 +45,25 @@ python -m spacy download en_core_web_lg
 
 论文最终模型由两个映射网络权重组成：
 
-- `image_encoder.pt`：图像侧投影编码器；
-- `text_encoder.pt`：文本侧投影编码器。
+- [`image_encoder.pt`](https://github.com/1928908522/syntax-aware-image-text-alignment/releases/download/v0.1.0/image_encoder.pt)：图像侧投影编码器；
+- [`text_encoder.pt`](https://github.com/1928908522/syntax-aware-image-text-alignment/releases/download/v0.1.0/text_encoder.pt)：文本侧投影编码器。
 
 历史文件 `mappingI/stage3-better.pt` 和 `mappingT/stage3-better.pt` 分别对应
 上述两个组件。
+
+可从 [v0.1.0 预训练模型发布页](https://github.com/1928908522/syntax-aware-image-text-alignment/releases/tag/v0.1.0)
+下载两个权重。发布附件还包括 `model_config.json` 和 `SHA256SUMS.txt`。
+两个编码器均采用 `MappingNetwork`：输入和输出维度为 768，隐藏维度为 1024，
+包含 10 个残差层，dropout 为 0.2；其输入为 CLIP ViT-L/14 提取的特征。
+
+使用前可通过以下 SHA-256 值校验下载文件：
+
+```text
+409030f7b31e730cb7f84a64c23330ef37b4110fe4943ff54fdcaec62cf71d4a  image_encoder.pt
+119e18fcd4e3d3bc120393af70d20079c26c7d184cb8083a4ab387d7e167404c  text_encoder.pt
+```
+
+权重以 GitHub Release 附件形式发布，不写入 Git 历史，因此普通克隆不会下载这些大文件。
 
 ## 文档
 
