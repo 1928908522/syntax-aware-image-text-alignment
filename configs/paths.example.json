@@ -1,0 +1,38 @@
+{
+  "datasets": {
+    "coco_train2014": "/path/to/datasets/coco/train2014",
+    "coco_val2014": "/path/to/datasets/coco/val2014",
+    "flickr30k_images": "/path/to/datasets/flickr30k/images",
+    "flickr30k_annotations": "/path/to/datasets/flickr30k/annotations",
+    "visual_genome_images": "/path/to/datasets/visual-genome/images",
+    "visual_genome_annotations": "/path/to/datasets/visual-genome/annotations",
+    "cc3m_images": "/path/to/datasets/cc3m/images",
+    "cc3m_annotations": "/path/to/datasets/cc3m/annotations",
+    "refcoco_annotations": "/path/to/datasets/refcoco/annotations"
+  },
+  "models": {
+    "detector_checkpoint": "/path/to/models/fasterrcnn_resnet50_fpn.pth",
+    "smartclip_source": "/path/to/external/SmartCLIP",
+    "smartclip_checkpoint": "/path/to/models/smartclip_l14.pt",
+    "longclip_source": "/path/to/external/Long-CLIP",
+    "longclip_checkpoint": "/path/to/models/longclip-L.pt",
+    "bge_vl": "/path/to/models/BGE-VL-large",
+    "vista_source": "/path/to/external/FlagEmbedding/research/visual_bge",
+    "vista_checkpoint": "/path/to/models/Visualized_base_en_v1.5.pth",
+    "semantic_encoder": "/path/to/models/all-mpnet-base-v2",
+    "nli": "/path/to/models/roberta-large-mnli"
+  },
+  "artifacts": {
+    "object_crops": "/path/to/workspace/object-crops",
+    "alignment_features": "/path/to/workspace/features/alignment",
+    "grounding_features": "/path/to/workspace/features/visual-grounding",
+    "grounded_syntax_features": "/path/to/workspace/features/grounded-syntax",
+    "checkpoints": "/path/to/workspace/checkpoints",
+    "evaluation_features": "/path/to/workspace/features/evaluation",
+    "results": "/path/to/workspace/results"
+  },
+  "final_model": {
+    "image_encoder": "/path/to/models/final/image_encoder.pt",
+    "text_encoder": "/path/to/models/final/text_encoder.pt"
+  }
+}

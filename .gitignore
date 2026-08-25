@@ -1,0 +1,33 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+.venv/
+
+# Local machine path configuration
+configs/paths.local.json
+
+# Local datasets and generated experiment artifacts
+/data/
+/datasets/
+/features/
+/checkpoints/
+/outputs/
+/results/
+*.pt
+*.pth
+*.pkl
+*.npy
+*.npz
+
+# Logs and temporary files
+*.log
+*.tmp
+*.jsonl.tmp
+
+# Editor and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

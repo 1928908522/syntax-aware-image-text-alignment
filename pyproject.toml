@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "syntax-aware-image-text-alignment"
+version = "0.1.0"
+description = "Syntax-aware image-text feature alignment for robust hard-negative retrieval"
+readme = "README.md"
+requires-python = ">=3.8"
+keywords = [
+    "image-text retrieval",
+    "multimodal alignment",
+    "syntax graph",
+    "contrastive learning",
+    "visual grounding",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy>=1.23",
+    "Pillow>=9.1",
+    "scikit-learn>=1.2",
+    "spacy>=3.5",
+    "torch>=2.0",
+    "torchvision>=0.15",
+    "tqdm>=4.64",
+]
+
+[project.optional-dependencies]
+clip = ["clip @ git+https://github.com/openai/CLIP.git"]
+openclip = ["open-clip-torch>=2.20"]
+transformers = ["transformers>=4.35"]
+grounding-data = ["sentence-transformers>=2.2"]
+evaluation = [
+    "sentence-transformers>=2.2",
+    "transformers>=4.35",
+    "zss>=1.2",
+]
+figures = ["matplotlib>=3.6", "scipy>=1.9"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

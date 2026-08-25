@@ -1,0 +1,361 @@
+"""Publication-oriented plots for the evaluation analysis."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Sequence
+
+import numpy as np
+
+from saita.evaluation.feature_analysis import (
+    DEFAULT_NEGATIVE_KEYS,
+    DEFAULT_PERTURBATION_NAMES,
+    PerturbationTriplets,
+    collect_perturbation_triplets,
+    collect_similarity_by_type,
+    compute_distribution_overlap,
+    compute_margin_statistics,
+    sample_triplet_distances,
+    shared_bin_edges,
+)
+
+
+def _pyplot(font_family: str | None):
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError as error:
+        raise ImportError("Install the project 'figures' extra") from error
+    if font_family:
+        plt.rcParams["font.family"] = font_family
+    plt.rcParams["axes.unicode_minus"] = False
+    return plt
+
+
+def _labels(language: str) -> dict[str, str]:
+    if language == "zh":
+        return {
+            "baseline": "对比模型",
+            "method": "本文模型",
+            "positive": "正文本",
+            "negative": "负文本",
+            "anchor": "图像锚点",
+            "margin_x": "判别间隔（正文本相似度 - 负文本相似度）",
+            "margin_y": "密度 / 累积分布",
+            "margin_title": "判别间隔分布与累积分布对比",
+            "similarity": "相似度",
+            "density": "密度",
+            "overlap": "重叠区域",
+            "dor_types": "各类扰动 DOR 对比",
+            "dor_title": "扰动测试集下表征分布分析",
+            "syntax_x": "句法结构相似度区间",
+            "syntax_y": "平均特征相似度（图像-负文本）",
+        }
+    if language != "en":
+        raise ValueError("language must be 'en' or 'zh'")
+    return {
+        "baseline": "Baseline",
+        "method": "Ours",
+        "positive": "Positive caption",
+        "negative": "Negative caption",
+        "anchor": "Image anchor",
+        "margin_x": "Discrimination margin (positive - negative similarity)",
+        "margin_y": "Density / cumulative probability",
+        "margin_title": "Discrimination Margin Distribution",
+        "similarity": "Cosine similarity",
+        "density": "Density",
+        "overlap": "Overlap",
+        "dor_types": "DOR by Perturbation Type",
+        "dor_title": "Representation Distribution Analysis",
+        "syntax_x": "Syntactic similarity interval",
+        "syntax_y": "Mean image-negative similarity",
+    }
+
+
+def _finish_figure(plt, figure, output_path: Path, dpi: int) -> None:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(output_path, dpi=dpi, bbox_inches="tight")
+    plt.close(figure)
+
+
+def plot_margin_distribution(
+    baseline: PerturbationTriplets,
+    method: PerturbationTriplets,
+    output_path: Path,
+    bins: int = 30,
+    language: str = "en",
+    font_family: str | None = None,
+    dpi: int = 300,
+) -> dict[str, float]:
+    plt = _pyplot(font_family)
+    text = _labels(language)
+    baseline_stats = compute_margin_statistics(baseline)
+    method_stats = compute_margin_statistics(method)
+
+    figure, axis = plt.subplots(figsize=(11, 6.5))
+    axis.hist(
+        baseline_stats.margins,
+        bins=bins,
+        alpha=0.38,
+        density=True,
+        color="#4C78A8",
+        label=f"{text['baseline']} histogram",
+    )
+    axis.hist(
+        method_stats.margins,
+        bins=bins,
+        alpha=0.38,
+        density=True,
+        color="#E45756",
+        label=f"{text['method']} histogram",
+    )
+    for stats, color, label in (
+        (baseline_stats, "#4C78A8", text["baseline"]),
+        (method_stats, "#E45756", text["method"]),
+    ):
+        sorted_margin = np.sort(stats.margins)
+        cdf = np.arange(1, len(sorted_margin) + 1) / len(sorted_margin)
+        axis.plot(sorted_margin, cdf, color=color, linewidth=2.5, label=f"{label} CDF")
+    axis.axvline(0, color="#333333", linestyle="--", linewidth=1.5)
+    axis.set_title(text["margin_title"], fontsize=18, pad=12)
+    axis.set_xlabel(text["margin_x"], fontsize=14)
+    axis.set_ylabel(text["margin_y"], fontsize=14)
+    axis.legend(frameon=False, fontsize=11)
+    axis.grid(axis="y", linestyle=":", alpha=0.35)
+    axis.spines[["top", "right"]].set_visible(False)
+    figure.tight_layout()
+    _finish_figure(plt, figure, output_path, dpi)
+    return {
+        "baseline_hn_accuracy": baseline_stats.accuracy,
+        "method_hn_accuracy": method_stats.accuracy,
+        "baseline_mean_margin": baseline_stats.mean,
+        "method_mean_margin": method_stats.mean,
+    }
+
+
+def _shared_relative_projection(
+    baseline: PerturbationTriplets,
+    method: PerturbationTriplets,
+    sample_count: int,
+    seed: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
+    try:
+        from sklearn.decomposition import PCA
+    except ImportError as error:
+        raise ImportError("scikit-learn is required for PCA figures") from error
+    count = min(len(baseline.image), len(method.image), sample_count)
+    if baseline.image.shape[1] != method.image.shape[1]:
+        raise ValueError("Shared PCA requires baseline and method feature dimensions to match")
+    rng = np.random.default_rng(seed)
+    indices = rng.choice(min(len(baseline.image), len(method.image)), count, replace=False)
+    arrays = (
+        baseline.positive[indices] - baseline.image[indices],
+        baseline.negative[indices] - baseline.image[indices],
+        method.positive[indices] - method.image[indices],
+        method.negative[indices] - method.image[indices],
+    )
+    reduced = PCA(n_components=2).fit_transform(np.concatenate(arrays))
+    split = tuple(np.split(reduced, 4))
+    return (*split, float(count))
+
+
+def _style_pca_axis(axis, title: str, text: dict[str, str]) -> None:
+    axis.scatter(0, 0, marker="*", s=260, color="#F2CF5B", edgecolor="black", label=text["anchor"], zorder=5)
+    axis.set_title(title, fontsize=17, pad=10)
+    axis.set_xlabel("PC1", fontsize=13)
+    axis.set_ylabel("PC2", fontsize=13)
+    axis.axhline(0, color="#999999", linestyle=":", linewidth=0.8)
+    axis.axvline(0, color="#999999", linestyle=":", linewidth=0.8)
+    axis.spines[["top", "right"]].set_visible(False)
+
+
+def plot_anchor_relative_pca(
+    baseline: PerturbationTriplets,
+    method: PerturbationTriplets,
+    output_path: Path,
+    sample_count: int = 1500,
+    seed: int = 42,
+    language: str = "en",
+    font_family: str | None = None,
+    dpi: int = 300,
+) -> None:
+    plt = _pyplot(font_family)
+    text = _labels(language)
+    baseline_pos, baseline_neg, method_pos, method_neg, _ = _shared_relative_projection(
+        baseline, method, sample_count, seed
+    )
+    figure, axes = plt.subplots(1, 2, figsize=(15, 6.3), sharex=True, sharey=True)
+    for axis, positive, negative, title in (
+        (axes[0], baseline_pos, baseline_neg, text["baseline"]),
+        (axes[1], method_pos, method_neg, text["method"]),
+    ):
+        axis.scatter(positive[:, 0], positive[:, 1], s=18, alpha=0.38, color="#54A24B", label=text["positive"])
+        axis.scatter(negative[:, 0], negative[:, 1], s=18, alpha=0.32, color="#F58518", label=text["negative"])
+        _style_pca_axis(axis, title, text)
+    handles, labels = axes[1].get_legend_handles_labels()
+    figure.legend(handles, labels, loc="upper center", ncol=3, frameon=False, fontsize=12)
+    figure.tight_layout(rect=(0, 0, 1, 0.91))
+    _finish_figure(plt, figure, output_path, dpi)
+
+
+def plot_structure_pca(
+    baseline: PerturbationTriplets,
+    method: PerturbationTriplets,
+    output_path: Path,
+    sample_count: int = 1500,
+    seed: int = 42,
+    language: str = "en",
+    font_family: str | None = None,
+    dpi: int = 300,
+) -> dict[str, dict[str, float]]:
+    plt = _pyplot(font_family)
+    text = _labels(language)
+    baseline_pos, baseline_neg, method_pos, method_neg, _ = _shared_relative_projection(
+        baseline, method, sample_count, seed
+    )
+    figure, axes = plt.subplots(1, 2, figsize=(15, 6.3), sharex=True, sharey=True)
+    statistics = {}
+    for axis, positive, negative, key, title in (
+        (axes[0], baseline_pos, baseline_neg, "baseline", text["baseline"]),
+        (axes[1], method_pos, method_neg, "method", text["method"]),
+    ):
+        axis.scatter(positive[:, 0], positive[:, 1], s=18, alpha=0.32, color="#54A24B", label=text["positive"])
+        axis.scatter(negative[:, 0], negative[:, 1], s=18, alpha=0.28, color="#F58518", label=text["negative"])
+        _style_pca_axis(axis, title, text)
+        centers = []
+        radii = []
+        for points, color, marker in (
+            (positive, "#2E7D32", "o"),
+            (negative, "#C65D09", "s"),
+        ):
+            center = points.mean(axis=0)
+            radius = float(np.mean(np.linalg.norm(points - center, axis=1)))
+            centers.append(center)
+            radii.append(radius)
+            axis.scatter(*center, s=150, marker=marker, color=color, edgecolor="black", zorder=4)
+            axis.add_patch(plt.Circle(center, radius, fill=False, color=color, linewidth=2.0, linestyle="--" if marker == "s" else "-"))
+        statistics[key] = {
+            "center_distance": float(np.linalg.norm(centers[0] - centers[1])),
+            "positive_radius": radii[0],
+            "negative_radius": radii[1],
+        }
+    handles, labels = axes[1].get_legend_handles_labels()
+    figure.legend(handles, labels, loc="upper center", ncol=3, frameon=False, fontsize=12)
+    figure.tight_layout(rect=(0, 0, 1, 0.91))
+    _finish_figure(plt, figure, output_path, dpi)
+    return statistics
+
+
+def plot_triplet_distances(
+    baseline_records,
+    method_records,
+    output_path: Path,
+    sample_count: int = 5000,
+    seed: int = 42,
+    dataset_name: str = "Flickr30k",
+    language: str = "en",
+    font_family: str | None = None,
+    dpi: int = 300,
+) -> dict[str, float]:
+    plt = _pyplot(font_family)
+    text = _labels(language)
+    distances = sample_triplet_distances(
+        baseline_records, method_records, sample_count, seed
+    )
+    figure, axes = plt.subplots(1, 2, figsize=(12.5, 5.8), sharex=True, sharey=True)
+    colors = {"baseline": "#4C78A8", "method": "#E45756"}
+    statistics = {}
+    for axis, key in zip(axes, ("baseline", "method")):
+        positive_distance, negative_distance = distances[key]
+        axis.scatter(positive_distance, negative_distance, s=22, alpha=0.48, color=colors[key], edgecolors="none")
+        limits = [min(positive_distance.min(), negative_distance.min()), max(positive_distance.max(), negative_distance.max())]
+        axis.plot(limits, limits, color="#333333", linestyle="--", linewidth=1.3)
+        axis.set_title(text[key], fontsize=17)
+        axis.set_xlabel(r"$d^{+}$", fontsize=15)
+        axis.grid(linestyle=":", alpha=0.4)
+        axis.spines[["top", "right"]].set_visible(False)
+        statistics[key] = float(np.mean(negative_distance > positive_distance))
+    axes[0].set_ylabel(r"$d^{-}$", fontsize=15)
+    figure.suptitle(f"{dataset_name} Image-Text Triplet Distances", fontsize=18)
+    figure.tight_layout(rect=(0, 0, 1, 0.93))
+    _finish_figure(plt, figure, output_path, dpi)
+    return statistics
+
+
+def plot_distribution_overlap(
+    baseline: PerturbationTriplets,
+    method: PerturbationTriplets,
+    output_path: Path,
+    bins: int = 40,
+    perturbation_names: Sequence[str] = DEFAULT_PERTURBATION_NAMES,
+    language: str = "en",
+    font_family: str | None = None,
+    dpi: int = 300,
+) -> dict[str, object]:
+    plt = _pyplot(font_family)
+    text = _labels(language)
+    count = len(perturbation_names)
+    baseline_pos, baseline_negatives = collect_similarity_by_type(baseline, count)
+    method_pos, method_negatives = collect_similarity_by_type(method, count)
+    baseline_all_neg = np.concatenate(baseline_negatives)
+    method_all_neg = np.concatenate(method_negatives)
+    overall_edges = shared_bin_edges(
+        [baseline_pos, baseline_all_neg, method_pos, method_all_neg], bins
+    )
+    baseline_overlap = compute_distribution_overlap(
+        baseline_pos, baseline_all_neg, overall_edges
+    )
+    method_overlap = compute_distribution_overlap(method_pos, method_all_neg, overall_edges)
+    baseline_per_type = []
+    method_per_type = []
+    for baseline_negative, method_negative in zip(baseline_negatives, method_negatives):
+        edges = shared_bin_edges(
+            [baseline_pos, baseline_negative, method_pos, method_negative], bins
+        )
+        baseline_per_type.append(
+            compute_distribution_overlap(baseline_pos, baseline_negative, edges).value
+        )
+        method_per_type.append(
+            compute_distribution_overlap(method_pos, method_negative, edges).value
+        )
+
+    figure = plt.figure(figsize=(14.5, 8))
+    grid = figure.add_gridspec(2, 2, width_ratios=(1.12, 0.88), wspace=0.28, hspace=0.38)
+    distribution_axes = (figure.add_subplot(grid[0, 0]), figure.add_subplot(grid[1, 0]))
+    for axis, overlap, title in (
+        (distribution_axes[0], baseline_overlap, text["baseline"]),
+        (distribution_axes[1], method_overlap, text["method"]),
+    ):
+        centers = (overlap.bin_edges[:-1] + overlap.bin_edges[1:]) / 2
+        widths = np.diff(overlap.bin_edges)
+        common = np.minimum(overlap.positive_histogram, overlap.negative_histogram)
+        axis.bar(centers, overlap.positive_histogram, width=widths, alpha=0.28, color="#54A24B", label=text["positive"])
+        axis.bar(centers, overlap.negative_histogram, width=widths, alpha=0.28, color="#F58518", label=text["negative"])
+        axis.bar(centers, common, width=widths, alpha=0.72, color="#B279A2", label=text["overlap"])
+        axis.set_title(f"{title} (DOR={overlap.value:.3f})", fontsize=15)
+        axis.set_xlabel(text["similarity"])
+        axis.set_ylabel(text["density"])
+        axis.legend(frameon=False, ncol=3, fontsize=9)
+        axis.spines[["top", "right"]].set_visible(False)
+    axis = figure.add_subplot(grid[:, 1])
+    positions = np.arange(count)
+    axis.barh(positions + 0.17, baseline_per_type, height=0.32, color="#4C78A8", label=text["baseline"])
+    axis.barh(positions - 0.17, method_per_type, height=0.32, color="#E45756", label=text["method"])
+    axis.set_yticks(positions, perturbation_names)
+    axis.invert_yaxis()
+    axis.set_xlabel("DOR")
+    axis.set_title(text["dor_types"], fontsize=15)
+    axis.legend(frameon=False)
+    axis.spines[["top", "right"]].set_visible(False)
+    figure.suptitle(text["dor_title"], fontsize=18)
+    figure.tight_layout(rect=(0, 0, 1, 0.95))
+    _finish_figure(plt, figure, output_path, dpi)
+    return {
+        "baseline_overall_dor": baseline_overlap.value,
+        "method_overall_dor": method_overlap.value,
+        "baseline_per_type_dor": baseline_per_type,
+        "method_per_type_dor": method_per_type,
+    }
+
+
+def triplets_from_records(records, negative_keys=DEFAULT_NEGATIVE_KEYS):
+    return collect_perturbation_triplets(records, negative_keys)
