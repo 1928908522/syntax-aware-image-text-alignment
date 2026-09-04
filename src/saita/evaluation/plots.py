@@ -200,6 +200,16 @@ def _style_pca_axis(axis, title: str, text: dict[str, str]) -> None:
     axis.spines[["top", "right"]].set_visible(False)
 
 
+def _set_pca_limits(axis, positive: np.ndarray, negative: np.ndarray) -> None:
+    """Zoom each panel around its projected points while retaining the anchor."""
+    points = np.vstack((positive, negative, np.zeros((1, 2))))
+    lower = points.min(axis=0)
+    upper = points.max(axis=0)
+    padding = np.maximum((upper - lower) * np.array([0.06, 0.08]), 0.01)
+    axis.set_xlim(lower[0] - padding[0], upper[0] + padding[0])
+    axis.set_ylim(lower[1] - padding[1], upper[1] + padding[1])
+
+
 def plot_anchor_relative_pca(
     baseline: PerturbationTriplets,
     method: PerturbationTriplets,
@@ -215,14 +225,15 @@ def plot_anchor_relative_pca(
     baseline_pos, baseline_neg, method_pos, method_neg, _ = _shared_relative_projection(
         baseline, method, sample_count, seed
     )
-    figure, axes = plt.subplots(1, 2, figsize=(3.35, 1.85), sharex=True, sharey=True)
+    figure, axes = plt.subplots(1, 2, figsize=(3.35, 1.85))
     for axis, positive, negative, title in (
         (axes[0], baseline_pos, baseline_neg, text["baseline"]),
         (axes[1], method_pos, method_neg, text["method"]),
     ):
-        axis.scatter(positive[:, 0], positive[:, 1], s=7, alpha=0.42, color="#54A24B", label=text["positive"])
-        axis.scatter(negative[:, 0], negative[:, 1], s=7, alpha=0.36, color="#F58518", label=text["negative"])
+        axis.scatter(positive[:, 0], positive[:, 1], s=4, alpha=0.62, marker="o", color="#2E8B57", edgecolors="none", label=text["positive"], zorder=3)
+        axis.scatter(negative[:, 0], negative[:, 1], s=6, alpha=0.45, marker="x", color="#F28E2B", linewidths=0.35, label=text["negative"], zorder=2)
         _style_pca_axis(axis, title, text)
+        _set_pca_limits(axis, positive, negative)
     handles, labels = axes[1].get_legend_handles_labels()
     figure.legend(handles, labels, loc="upper center", ncol=3, frameon=False, fontsize=9)
     figure.tight_layout(rect=(0, 0, 1, 0.80))
@@ -244,15 +255,16 @@ def plot_structure_pca(
     baseline_pos, baseline_neg, method_pos, method_neg, _ = _shared_relative_projection(
         baseline, method, sample_count, seed
     )
-    figure, axes = plt.subplots(1, 2, figsize=(3.35, 1.85), sharex=True, sharey=True)
+    figure, axes = plt.subplots(1, 2, figsize=(3.35, 1.85))
     statistics = {}
     for axis, positive, negative, key, title in (
         (axes[0], baseline_pos, baseline_neg, "baseline", text["baseline"]),
         (axes[1], method_pos, method_neg, "method", text["method"]),
     ):
-        axis.scatter(positive[:, 0], positive[:, 1], s=7, alpha=0.36, color="#54A24B", label=text["positive"])
-        axis.scatter(negative[:, 0], negative[:, 1], s=7, alpha=0.32, color="#F58518", label=text["negative"])
+        axis.scatter(positive[:, 0], positive[:, 1], s=4, alpha=0.58, marker="o", color="#2E8B57", edgecolors="none", label=text["positive"], zorder=3)
+        axis.scatter(negative[:, 0], negative[:, 1], s=6, alpha=0.42, marker="x", color="#F28E2B", linewidths=0.35, label=text["negative"], zorder=2)
         _style_pca_axis(axis, title, text)
+        _set_pca_limits(axis, positive, negative)
         centers = []
         radii = []
         for points, color, marker in (
@@ -263,8 +275,9 @@ def plot_structure_pca(
             radius = float(np.mean(np.linalg.norm(points - center, axis=1)))
             centers.append(center)
             radii.append(radius)
-            axis.scatter(*center, s=48, marker=marker, color=color, edgecolor="black", linewidth=1.5, zorder=4)
-            axis.add_patch(plt.Circle(center, radius, fill=False, color=color, linewidth=1.0, linestyle="--" if marker == "s" else "-"))
+            axis.scatter(*center, s=72, marker=marker, color=color, edgecolor="black", linewidth=1.0, zorder=6)
+            axis.add_patch(plt.Circle(center, radius, facecolor=color, edgecolor="none", alpha=0.10, zorder=1))
+            axis.add_patch(plt.Circle(center, radius, fill=False, color=color, linewidth=1.8, linestyle="--" if marker == "s" else "-", zorder=5))
         statistics[key] = {
             "center_distance": float(np.linalg.norm(centers[0] - centers[1])),
             "positive_radius": radii[0],

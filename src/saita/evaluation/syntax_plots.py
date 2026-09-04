@@ -48,7 +48,7 @@ def plot_syntax_interference(
     axis.plot(x, means, linewidth=1.8, marker="o", markersize=5, color="#4C78A8")
     axis.fill_between(x, means, alpha=0.16, color="#4C78A8")
     span = max(means) - min(means) if len(means) > 1 else 0.1
-    axis.set_ylim(top=max(means) + span * 0.45)
+    axis.set_ylim(min(means) - span * 0.30, max(means) + span * 0.25)
     for index, (mean, count) in enumerate(zip(means, counts)):
         axis.text(index, mean + span * 0.055, f"{mean:.3f}", ha="center", fontsize=9, fontweight="bold")
         axis.text(index, mean - span * 0.22, f"n={count}", ha="center", fontsize=9, color="#555555")
@@ -60,8 +60,8 @@ def plot_syntax_interference(
         f"p {p_text}"
     )
     axis.text(
-        0.055,
-        0.46,
+        0.04,
+        0.95,
         statistics,
         transform=axis.transAxes,
         va="top",
