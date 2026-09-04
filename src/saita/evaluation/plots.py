@@ -210,6 +210,18 @@ def _set_pca_limits(axis, positive: np.ndarray, negative: np.ndarray) -> None:
     axis.set_ylim(lower[1] - padding[1], upper[1] + padding[1])
 
 
+def _pca_legend_handles(text: dict[str, str]):
+    """Create prominent legend markers without changing scatter collections."""
+    from matplotlib.lines import Line2D
+
+    handles = (
+        Line2D([], [], linestyle="none", marker="o", markersize=6.5, markerfacecolor="#2E8B57", markeredgecolor="none"),
+        Line2D([], [], linestyle="none", marker="x", markersize=7.5, markeredgewidth=1.0, color="#F28E2B"),
+        Line2D([], [], linestyle="none", marker="*", markersize=10, markerfacecolor="#F2CF5B", markeredgecolor="black"),
+    )
+    return handles, (text["positive"], text["negative"], text["anchor"])
+
+
 def plot_anchor_relative_pca(
     baseline: PerturbationTriplets,
     method: PerturbationTriplets,
@@ -234,7 +246,7 @@ def plot_anchor_relative_pca(
         axis.scatter(negative[:, 0], negative[:, 1], s=6, alpha=0.45, marker="x", color="#F28E2B", linewidths=0.35, label=text["negative"], zorder=2)
         _style_pca_axis(axis, title, text)
         _set_pca_limits(axis, positive, negative)
-    handles, labels = axes[1].get_legend_handles_labels()
+    handles, labels = _pca_legend_handles(text)
     figure.legend(handles, labels, loc="upper center", ncol=3, frameon=False, fontsize=9)
     figure.tight_layout(rect=(0, 0, 1, 0.80))
     _finish_figure(plt, figure, output_path, dpi)
@@ -281,7 +293,7 @@ def plot_structure_pca(
             "positive_radius": radii[0],
             "negative_radius": radii[1],
         }
-    handles, labels = axes[1].get_legend_handles_labels()
+    handles, labels = _pca_legend_handles(text)
     figure.legend(handles, labels, loc="upper center", ncol=3, frameon=False, fontsize=9)
     figure.tight_layout(rect=(0, 0, 1, 0.80))
     _finish_figure(plt, figure, output_path, dpi)
@@ -362,8 +374,8 @@ def plot_distribution_overlap(
             compute_distribution_overlap(method_pos, method_negative, edges).value
         )
 
-    figure = plt.figure(figsize=(7.0, 4.1))
-    grid = figure.add_gridspec(2, 2, width_ratios=(1.12, 0.88), wspace=0.34, hspace=0.48)
+    figure = plt.figure(figsize=(3.35, 6.4))
+    grid = figure.add_gridspec(3, 1, height_ratios=(1.0, 1.0, 1.35), hspace=0.62)
     distribution_axes = (figure.add_subplot(grid[0, 0]), figure.add_subplot(grid[1, 0]))
     for axis, overlap, title in (
         (distribution_axes[0], baseline_overlap, text["baseline"]),
@@ -381,23 +393,23 @@ def plot_distribution_overlap(
         axis.legend(frameon=False, ncol=3, fontsize=9)
         _limit_numeric_ticks(axis, x_ticks=5, y_ticks=4)
         axis.spines[["top", "right"]].set_visible(False)
-    axis = figure.add_subplot(grid[:, 1])
+    axis = figure.add_subplot(grid[2, 0])
     positions = np.arange(count)
     axis.barh(positions + 0.17, baseline_per_type, height=0.32, color="#4C78A8", label=text["baseline"])
     axis.barh(positions - 0.17, method_per_type, height=0.32, color="#E45756", label=text["method"])
     axis.set_yticks(positions, perturbation_names)
-    axis.invert_yaxis()
+    axis.set_ylim(count - 0.55, -1.6)
     axis.set_xlabel("DOR", fontsize=10.5, labelpad=3)
     axis.set_title(text["dor_types"], fontsize=11, pad=4)
     axis.tick_params(axis="y", labelsize=9)
     _limit_numeric_x_ticks(axis, x_ticks=5)
-    axis.legend(frameon=False, fontsize=9)
+    axis.legend(frameon=False, fontsize=9, ncol=2, loc="upper center")
     for index, (baseline_value, method_value) in enumerate(zip(baseline_per_type, method_per_type)):
         axis.text(baseline_value + 0.008, index + 0.17, f"{baseline_value:.3f}", va="center", fontsize=9)
         axis.text(method_value + 0.008, index - 0.17, f"{method_value:.3f}", va="center", fontsize=9)
     axis.spines[["top", "right"]].set_visible(False)
 
-    figure.subplots_adjust(left=0.08, right=0.98, bottom=0.12, top=0.94, wspace=0.38, hspace=0.55)
+    figure.subplots_adjust(left=0.18, right=0.96, bottom=0.07, top=0.98, hspace=0.62)
     _finish_figure(plt, figure, output_path, dpi)
     return {
         "baseline_overall_dor": baseline_overlap.value,
