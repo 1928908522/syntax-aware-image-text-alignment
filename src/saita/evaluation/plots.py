@@ -267,17 +267,15 @@ def plot_structure_pca(
         _set_pca_limits(axis, positive, negative)
         centers = []
         radii = []
-        for points, color, marker in (
-            (positive, "#2E7D32", "o"),
-            (negative, "#C65D09", "s"),
+        for points, color, linestyle in (
+            (positive, "#0072B2", "-"),
+            (negative, "#D55E00", "--"),
         ):
             center = points.mean(axis=0)
             radius = float(np.mean(np.linalg.norm(points - center, axis=1)))
             centers.append(center)
             radii.append(radius)
-            axis.scatter(*center, s=72, marker=marker, color=color, edgecolor="black", linewidth=1.0, zorder=6)
-            axis.add_patch(plt.Circle(center, radius, facecolor=color, edgecolor="none", alpha=0.10, zorder=1))
-            axis.add_patch(plt.Circle(center, radius, fill=False, color=color, linewidth=1.8, linestyle="--" if marker == "s" else "-", zorder=5))
+            axis.add_patch(plt.Circle(center, radius, fill=False, color=color, linewidth=0.9, linestyle=linestyle, zorder=5))
         statistics[key] = {
             "center_distance": float(np.linalg.norm(centers[0] - centers[1])),
             "positive_radius": radii[0],
