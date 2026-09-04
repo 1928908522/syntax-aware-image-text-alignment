@@ -23,6 +23,14 @@ def plot_syntax_interference(
     if font_family:
         plt.rcParams["font.family"] = font_family
     plt.rcParams["axes.unicode_minus"] = False
+    plt.rcParams.update(
+        {
+            "font.size": 20,
+            "axes.labelsize": 24,
+            "xtick.labelsize": 19,
+            "ytick.labelsize": 19,
+        }
+    )
     if language == "zh":
         x_label = "句法结构相似度区间"
         y_label = "平均特征相似度（图像-负文本）"
@@ -36,13 +44,14 @@ def plot_syntax_interference(
     counts = [item.sample_count for item in result.bins]
     means = [item.mean_image_text_similarity for item in result.bins]
     x = np.arange(len(intervals))
-    figure, axis = plt.subplots(figsize=(10.5, 6.2))
-    axis.plot(x, means, linewidth=2.8, marker="o", markersize=8, color="#4C78A8")
-    axis.fill_between(x, means, alpha=0.14, color="#4C78A8")
+    figure, axis = plt.subplots(figsize=(14, 8))
+    axis.plot(x, means, linewidth=4.0, marker="o", markersize=13, color="#4C78A8")
+    axis.fill_between(x, means, alpha=0.16, color="#4C78A8")
     span = max(means) - min(means) if len(means) > 1 else 0.1
+    axis.set_ylim(top=max(means) + span * 0.45)
     for index, (mean, count) in enumerate(zip(means, counts)):
-        axis.text(index, mean + span * 0.05, f"{mean:.3f}", ha="center", fontsize=10, fontweight="bold")
-        axis.text(index, mean - span * 0.10, f"n={count}", ha="center", fontsize=9, color="#555555")
+        axis.text(index, mean + span * 0.055, f"{mean:.3f}", ha="center", fontsize=18, fontweight="bold")
+        axis.text(index, mean - span * 0.12, f"n={count}", ha="center", fontsize=16, color="#555555")
     p_value = min(result.spearman_p_value, result.pearson_p_value)
     p_text = "< 0.001" if p_value < 0.001 else f"= {p_value:.3f}"
     statistics = (
@@ -56,12 +65,13 @@ def plot_syntax_interference(
         statistics,
         transform=axis.transAxes,
         va="top",
-        fontsize=10,
-        bbox={"boxstyle": "round,pad=0.45", "facecolor": "white", "edgecolor": "#555555", "alpha": 0.95},
+        fontsize=18,
+        bbox={"boxstyle": "round,pad=0.5", "facecolor": "white", "edgecolor": "#555555", "alpha": 0.95},
     )
     axis.set_xticks(x, intervals)
-    axis.set_xlabel(x_label, fontsize=13)
-    axis.set_ylabel(y_label, fontsize=13)
+    axis.tick_params(axis="both", which="major", labelsize=19, width=1.6, length=7)
+    axis.set_xlabel(x_label, fontsize=24, labelpad=14)
+    axis.set_ylabel(y_label, fontsize=24, labelpad=14)
     axis.grid(linestyle=":", alpha=0.4)
     axis.spines[["top", "right"]].set_visible(False)
     figure.tight_layout()
