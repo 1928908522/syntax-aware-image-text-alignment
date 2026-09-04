@@ -30,13 +30,13 @@ def _pyplot(font_family: str | None):
     plt.rcParams["axes.unicode_minus"] = False
     plt.rcParams.update(
         {
-            "font.size": 18,
-            "axes.titlesize": 26,
-            "axes.labelsize": 22,
-            "xtick.labelsize": 18,
-            "ytick.labelsize": 18,
-            "legend.fontsize": 17,
-            "lines.linewidth": 3.2,
+            "font.size": 10.5,
+            "axes.titlesize": 11,
+            "axes.labelsize": 10,
+            "xtick.labelsize": 8.5,
+            "ytick.labelsize": 8.5,
+            "legend.fontsize": 8.5,
+            "lines.linewidth": 1.6,
         }
     )
     return plt
@@ -48,7 +48,7 @@ def _limit_numeric_ticks(axis, x_ticks: int = 5, y_ticks: int = 5) -> None:
 
     axis.xaxis.set_major_locator(MaxNLocator(nbins=x_ticks))
     axis.yaxis.set_major_locator(MaxNLocator(nbins=y_ticks))
-    axis.tick_params(axis="both", which="major", labelsize=18, width=1.6, length=7)
+    axis.tick_params(axis="both", which="major", labelsize=8.5, width=0.8, length=3.5)
 
 
 def _limit_numeric_x_ticks(axis, x_ticks: int = 5) -> None:
@@ -56,7 +56,7 @@ def _limit_numeric_x_ticks(axis, x_ticks: int = 5) -> None:
     from matplotlib.ticker import MaxNLocator
 
     axis.xaxis.set_major_locator(MaxNLocator(nbins=x_ticks))
-    axis.tick_params(axis="x", labelsize=18, width=1.6, length=7)
+    axis.tick_params(axis="x", labelsize=8.5, width=0.8, length=3.5)
 
 
 def _labels(language: str) -> dict[str, str]:
@@ -64,6 +64,7 @@ def _labels(language: str) -> dict[str, str]:
         return {
             "baseline": "对比模型",
             "method": "本文模型",
+            "histogram": "直方图",
             "positive": "正文本",
             "negative": "负文本",
             "anchor": "图像锚点",
@@ -83,6 +84,7 @@ def _labels(language: str) -> dict[str, str]:
     return {
         "baseline": "Baseline",
         "method": "Ours",
+        "histogram": "histogram",
         "positive": "Positive caption",
         "negative": "Negative caption",
         "anchor": "Image anchor",
@@ -119,14 +121,14 @@ def plot_margin_distribution(
     baseline_stats = compute_margin_statistics(baseline)
     method_stats = compute_margin_statistics(method)
 
-    figure, axis = plt.subplots(figsize=(14, 8))
+    figure, axis = plt.subplots(figsize=(3.35, 2.45))
     axis.hist(
         baseline_stats.margins,
         bins=bins,
         alpha=0.38,
         density=True,
         color="#4C78A8",
-        label=f"{text['baseline']} histogram",
+        label=f"{text['baseline']} {text['histogram']}",
     )
     axis.hist(
         method_stats.margins,
@@ -134,7 +136,7 @@ def plot_margin_distribution(
         alpha=0.38,
         density=True,
         color="#E45756",
-        label=f"{text['method']} histogram",
+        label=f"{text['method']} {text['histogram']}",
     )
     for stats, color, label in (
         (baseline_stats, "#4C78A8", text["baseline"]),
@@ -142,16 +144,16 @@ def plot_margin_distribution(
     ):
         sorted_margin = np.sort(stats.margins)
         cdf = np.arange(1, len(sorted_margin) + 1) / len(sorted_margin)
-        axis.plot(sorted_margin, cdf, color=color, linewidth=3.5, label=f"{label} CDF")
-    axis.axvline(0, color="#333333", linestyle="--", linewidth=2.2)
-    axis.set_title(text["margin_title"], fontsize=28, pad=18)
-    axis.set_xlabel(text["margin_x"], fontsize=23, labelpad=12)
-    axis.set_ylabel(text["margin_y"], fontsize=23, labelpad=12)
-    axis.legend(frameon=False, fontsize=18, ncol=2)
-    _limit_numeric_ticks(axis, x_ticks=6, y_ticks=5)
+        axis.plot(sorted_margin, cdf, color=color, linewidth=1.8, label=f"{label} CDF")
+    axis.axvline(0, color="#333333", linestyle="--", linewidth=1.0)
+
+    axis.set_xlabel(text["margin_x"], fontsize=10.5, labelpad=3)
+    axis.set_ylabel(text["margin_y"], fontsize=10.5, labelpad=3)
+    axis.legend(frameon=False, fontsize=8.5, ncol=2)
+    _limit_numeric_ticks(axis, x_ticks=4, y_ticks=4)
     axis.grid(axis="y", linestyle=":", alpha=0.35)
     axis.spines[["top", "right"]].set_visible(False)
-    figure.tight_layout()
+    figure.tight_layout(pad=0.35)
     _finish_figure(plt, figure, output_path, dpi)
     return {
         "baseline_hn_accuracy": baseline_stats.accuracy,
@@ -182,19 +184,19 @@ def _shared_relative_projection(
         method.positive[indices] - method.image[indices],
         method.negative[indices] - method.image[indices],
     )
-    reduced = PCA(n_components=2).fit_transform(np.concatenate(arrays))
+    reduced = PCA(n_components=2, random_state=seed).fit_transform(np.concatenate(arrays))
     split = tuple(np.split(reduced, 4))
     return (*split, float(count))
 
 
 def _style_pca_axis(axis, title: str, text: dict[str, str]) -> None:
-    axis.scatter(0, 0, marker="*", s=460, color="#F2CF5B", edgecolor="black", linewidth=1.5, label=text["anchor"], zorder=5)
-    axis.set_title(title, fontsize=27, pad=14)
-    axis.set_xlabel("PC1", fontsize=23, labelpad=10)
-    axis.set_ylabel("PC2", fontsize=23, labelpad=10)
-    axis.axhline(0, color="#999999", linestyle=":", linewidth=1.5)
-    axis.axvline(0, color="#999999", linestyle=":", linewidth=1.5)
-    _limit_numeric_ticks(axis, x_ticks=5, y_ticks=5)
+    axis.scatter(0, 0, marker="*", s=90, color="#F2CF5B", edgecolor="black", linewidth=0.6, label=text["anchor"], zorder=5)
+    axis.set_title(title, fontsize=10.5, pad=3)
+    axis.set_xlabel("PC1", fontsize=9.5, labelpad=2)
+    axis.set_ylabel("PC2", fontsize=9.5, labelpad=2)
+    axis.axhline(0, color="#999999", linestyle=":", linewidth=0.7)
+    axis.axvline(0, color="#999999", linestyle=":", linewidth=0.7)
+    axis.tick_params(axis="both", labelbottom=False, labelleft=False, length=0)
     axis.spines[["top", "right"]].set_visible(False)
 
 
@@ -213,17 +215,17 @@ def plot_anchor_relative_pca(
     baseline_pos, baseline_neg, method_pos, method_neg, _ = _shared_relative_projection(
         baseline, method, sample_count, seed
     )
-    figure, axes = plt.subplots(1, 2, figsize=(19, 8), sharex=True, sharey=True)
+    figure, axes = plt.subplots(1, 2, figsize=(3.35, 1.85), sharex=True, sharey=True)
     for axis, positive, negative, title in (
         (axes[0], baseline_pos, baseline_neg, text["baseline"]),
         (axes[1], method_pos, method_neg, text["method"]),
     ):
-        axis.scatter(positive[:, 0], positive[:, 1], s=34, alpha=0.42, color="#54A24B", label=text["positive"])
-        axis.scatter(negative[:, 0], negative[:, 1], s=34, alpha=0.36, color="#F58518", label=text["negative"])
+        axis.scatter(positive[:, 0], positive[:, 1], s=7, alpha=0.42, color="#54A24B", label=text["positive"])
+        axis.scatter(negative[:, 0], negative[:, 1], s=7, alpha=0.36, color="#F58518", label=text["negative"])
         _style_pca_axis(axis, title, text)
     handles, labels = axes[1].get_legend_handles_labels()
-    figure.legend(handles, labels, loc="upper center", ncol=3, frameon=False, fontsize=20)
-    figure.tight_layout(rect=(0, 0, 1, 0.88))
+    figure.legend(handles, labels, loc="upper center", ncol=3, frameon=False, fontsize=9)
+    figure.tight_layout(rect=(0, 0, 1, 0.80))
     _finish_figure(plt, figure, output_path, dpi)
 
 
@@ -242,14 +244,14 @@ def plot_structure_pca(
     baseline_pos, baseline_neg, method_pos, method_neg, _ = _shared_relative_projection(
         baseline, method, sample_count, seed
     )
-    figure, axes = plt.subplots(1, 2, figsize=(19, 8), sharex=True, sharey=True)
+    figure, axes = plt.subplots(1, 2, figsize=(3.35, 1.85), sharex=True, sharey=True)
     statistics = {}
     for axis, positive, negative, key, title in (
         (axes[0], baseline_pos, baseline_neg, "baseline", text["baseline"]),
         (axes[1], method_pos, method_neg, "method", text["method"]),
     ):
-        axis.scatter(positive[:, 0], positive[:, 1], s=34, alpha=0.36, color="#54A24B", label=text["positive"])
-        axis.scatter(negative[:, 0], negative[:, 1], s=34, alpha=0.32, color="#F58518", label=text["negative"])
+        axis.scatter(positive[:, 0], positive[:, 1], s=7, alpha=0.36, color="#54A24B", label=text["positive"])
+        axis.scatter(negative[:, 0], negative[:, 1], s=7, alpha=0.32, color="#F58518", label=text["negative"])
         _style_pca_axis(axis, title, text)
         centers = []
         radii = []
@@ -261,16 +263,16 @@ def plot_structure_pca(
             radius = float(np.mean(np.linalg.norm(points - center, axis=1)))
             centers.append(center)
             radii.append(radius)
-            axis.scatter(*center, s=280, marker=marker, color=color, edgecolor="black", linewidth=1.5, zorder=4)
-            axis.add_patch(plt.Circle(center, radius, fill=False, color=color, linewidth=3.0, linestyle="--" if marker == "s" else "-"))
+            axis.scatter(*center, s=48, marker=marker, color=color, edgecolor="black", linewidth=1.5, zorder=4)
+            axis.add_patch(plt.Circle(center, radius, fill=False, color=color, linewidth=1.0, linestyle="--" if marker == "s" else "-"))
         statistics[key] = {
             "center_distance": float(np.linalg.norm(centers[0] - centers[1])),
             "positive_radius": radii[0],
             "negative_radius": radii[1],
         }
     handles, labels = axes[1].get_legend_handles_labels()
-    figure.legend(handles, labels, loc="upper center", ncol=3, frameon=False, fontsize=20)
-    figure.tight_layout(rect=(0, 0, 1, 0.88))
+    figure.legend(handles, labels, loc="upper center", ncol=3, frameon=False, fontsize=9)
+    figure.tight_layout(rect=(0, 0, 1, 0.80))
     _finish_figure(plt, figure, output_path, dpi)
     return statistics
 
@@ -291,23 +293,23 @@ def plot_triplet_distances(
     distances = sample_triplet_distances(
         baseline_records, method_records, sample_count, seed
     )
-    figure, axes = plt.subplots(1, 2, figsize=(16, 7.2), sharex=True, sharey=True)
+    figure, axes = plt.subplots(1, 2, figsize=(3.35, 2.0), sharex=True, sharey=True)
     colors = {"baseline": "#4C78A8", "method": "#E45756"}
     statistics = {}
     for axis, key in zip(axes, ("baseline", "method")):
         positive_distance, negative_distance = distances[key]
-        axis.scatter(positive_distance, negative_distance, s=38, alpha=0.52, color=colors[key], edgecolors="none")
+        axis.scatter(positive_distance, negative_distance, s=8, alpha=0.52, color=colors[key], edgecolors="none")
         limits = [min(positive_distance.min(), negative_distance.min()), max(positive_distance.max(), negative_distance.max())]
-        axis.plot(limits, limits, color="#333333", linestyle="--", linewidth=2.2)
-        axis.set_title(text[key], fontsize=27, pad=12)
-        axis.set_xlabel(r"$d^{+}$", fontsize=25, labelpad=10)
-        _limit_numeric_ticks(axis, x_ticks=5, y_ticks=5)
+        axis.plot(limits, limits, color="#333333", linestyle="--", linewidth=1.0)
+        axis.set_title(text[key], fontsize=10.5, pad=3)
+        axis.set_xlabel(r"$d^{+}$", fontsize=10.5, labelpad=2)
+        _limit_numeric_ticks(axis, x_ticks=3, y_ticks=3)
         axis.grid(linestyle=":", alpha=0.4)
         axis.spines[["top", "right"]].set_visible(False)
         statistics[key] = float(np.mean(negative_distance > positive_distance))
-    axes[0].set_ylabel(r"$d^{-}$", fontsize=25, labelpad=10)
-    figure.suptitle(f"{dataset_name} Image-Text Triplet Distances", fontsize=29)
-    figure.tight_layout(rect=(0, 0, 1, 0.90))
+    axes[0].set_ylabel(r"$d^{-}$", fontsize=10.5, labelpad=2)
+
+    figure.tight_layout(pad=0.4)
     _finish_figure(plt, figure, output_path, dpi)
     return statistics
 
@@ -349,8 +351,8 @@ def plot_distribution_overlap(
             compute_distribution_overlap(method_pos, method_negative, edges).value
         )
 
-    figure = plt.figure(figsize=(18, 10))
-    grid = figure.add_gridspec(2, 2, width_ratios=(1.12, 0.88), wspace=0.28, hspace=0.38)
+    figure = plt.figure(figsize=(7.0, 4.1))
+    grid = figure.add_gridspec(2, 2, width_ratios=(1.12, 0.88), wspace=0.34, hspace=0.48)
     distribution_axes = (figure.add_subplot(grid[0, 0]), figure.add_subplot(grid[1, 0]))
     for axis, overlap, title in (
         (distribution_axes[0], baseline_overlap, text["baseline"]),
@@ -362,10 +364,10 @@ def plot_distribution_overlap(
         axis.bar(centers, overlap.positive_histogram, width=widths, alpha=0.28, color="#54A24B", label=text["positive"])
         axis.bar(centers, overlap.negative_histogram, width=widths, alpha=0.28, color="#F58518", label=text["negative"])
         axis.bar(centers, common, width=widths, alpha=0.72, color="#B279A2", label=text["overlap"])
-        axis.set_title(f"{title} (DOR={overlap.value:.3f})", fontsize=24, pad=10)
-        axis.set_xlabel(text["similarity"], fontsize=20, labelpad=8)
-        axis.set_ylabel(text["density"], fontsize=20, labelpad=8)
-        axis.legend(frameon=False, ncol=3, fontsize=15)
+        axis.set_title(f"{title} (DOR={overlap.value:.3f})", fontsize=11, pad=4)
+        axis.set_xlabel(text["similarity"], fontsize=10, labelpad=3)
+        axis.set_ylabel(text["density"], fontsize=10, labelpad=3)
+        axis.legend(frameon=False, ncol=3, fontsize=9)
         _limit_numeric_ticks(axis, x_ticks=5, y_ticks=4)
         axis.spines[["top", "right"]].set_visible(False)
     axis = figure.add_subplot(grid[:, 1])
@@ -374,17 +376,17 @@ def plot_distribution_overlap(
     axis.barh(positions - 0.17, method_per_type, height=0.32, color="#E45756", label=text["method"])
     axis.set_yticks(positions, perturbation_names)
     axis.invert_yaxis()
-    axis.set_xlabel("DOR", fontsize=22, labelpad=10)
-    axis.set_title(text["dor_types"], fontsize=24, pad=12)
-    axis.tick_params(axis="y", labelsize=17)
+    axis.set_xlabel("DOR", fontsize=10.5, labelpad=3)
+    axis.set_title(text["dor_types"], fontsize=11, pad=4)
+    axis.tick_params(axis="y", labelsize=9)
     _limit_numeric_x_ticks(axis, x_ticks=5)
-    axis.legend(frameon=False, fontsize=17)
+    axis.legend(frameon=False, fontsize=9)
     for index, (baseline_value, method_value) in enumerate(zip(baseline_per_type, method_per_type)):
-        axis.text(baseline_value + 0.008, index + 0.17, f"{baseline_value:.3f}", va="center", fontsize=15)
-        axis.text(method_value + 0.008, index - 0.17, f"{method_value:.3f}", va="center", fontsize=15)
+        axis.text(baseline_value + 0.008, index + 0.17, f"{baseline_value:.3f}", va="center", fontsize=9)
+        axis.text(method_value + 0.008, index - 0.17, f"{method_value:.3f}", va="center", fontsize=9)
     axis.spines[["top", "right"]].set_visible(False)
-    figure.suptitle(text["dor_title"], fontsize=29)
-    figure.tight_layout(rect=(0, 0, 1, 0.93))
+
+    figure.subplots_adjust(left=0.08, right=0.98, bottom=0.12, top=0.94, wspace=0.38, hspace=0.55)
     _finish_figure(plt, figure, output_path, dpi)
     return {
         "baseline_overall_dor": baseline_overlap.value,
