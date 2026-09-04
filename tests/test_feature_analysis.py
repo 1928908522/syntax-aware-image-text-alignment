@@ -10,6 +10,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from saita.evaluation.feature_analysis import (
     DEFAULT_NEGATIVE_KEYS,
+    collect_kde_similarity_samples,
     collect_perturbation_triplets,
     compute_distribution_overlap,
     compute_margin_statistics,
@@ -43,6 +44,28 @@ class FeatureAnalysisTest(unittest.TestCase):
         self.assertEqual(triplets.perturbation.tolist()[:5], [0, 1, 2, 3, 4])
         self.assertEqual(statistics.accuracy, 1.0)
         self.assertGreater(statistics.mean, 0)
+
+    def test_kde_sampling_includes_global_and_local_negatives(self):
+        records = feature_records()
+        samples = collect_kde_similarity_samples(
+            records, max_negative_samples=100, seed=7
+        )
+
+        self.assertEqual(len(samples.positive), 3)
+        self.assertEqual(len(samples.negative), 21)
+        self.assertTrue(np.allclose(samples.positive, 1.0))
+
+    def test_kde_negative_sampling_is_bounded_and_deterministic(self):
+        records = feature_records()
+        first = collect_kde_similarity_samples(
+            records, max_negative_samples=7, seed=11
+        )
+        second = collect_kde_similarity_samples(
+            records, max_negative_samples=7, seed=11
+        )
+
+        self.assertEqual(len(first.negative), 7)
+        self.assertTrue(np.array_equal(first.negative, second.negative))
 
     def test_distribution_overlap_uses_explicit_shared_edges(self):
         positive = np.array([0.7, 0.8, 0.9])

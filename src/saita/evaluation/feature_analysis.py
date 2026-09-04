@@ -43,6 +43,11 @@ class DistributionOverlap:
     bin_edges: np.ndarray
 
 
+@dataclass(frozen=True)
+class SimilaritySamples:
+    positive: np.ndarray
+    negative: np.ndarray
+
 def load_feature_shard(path: Path) -> list[dict[str, Any]]:
     records = torch.load(path, map_location="cpu", weights_only=False)
     if not isinstance(records, list) or not all(
@@ -117,6 +122,95 @@ def compute_margin_statistics(triplets: PerturbationTriplets) -> MarginStatistic
         mean=float(np.mean(margins)),
     )
 
+
+def collect_kde_similarity_samples(
+    records: Sequence[dict[str, Any]],
+    max_negative_samples: int = 30_000,
+    seed: int = 42,
+    negative_keys: Sequence[str] = DEFAULT_NEGATIVE_KEYS,
+) -> SimilaritySamples:
+    """Collect positive scores and a bounded sample of global/local negatives."""
+    if max_negative_samples <= 0:
+        raise ValueError("max_negative_samples must be positive")
+
+    images: list[np.ndarray] = []
+    positives: list[np.ndarray] = []
+    local_negatives: list[np.ndarray] = []
+    sample_ids: list[int] = []
+    sample_sizes: list[int] = []
+
+    for record_index, record in enumerate(records):
+        image = as_vector(record["image_feature"], "image_feature")
+        positive_features = record.get("text_feature", [])
+        sample_sizes.append(len(positive_features))
+        for key in negative_keys:
+            if key not in record or len(record[key]) != len(positive_features):
+                raise ValueError(
+                    f"{key} and text_feature lengths differ in record {record_index}"
+                )
+        for caption_index, positive_value in enumerate(positive_features):
+            positive = as_vector(positive_value, "text_feature")
+            negatives = np.stack(
+                [as_vector(record[key][caption_index], key) for key in negative_keys]
+            )
+            if image.shape != positive.shape or negatives.shape[1] != image.shape[0]:
+                raise ValueError(f"Feature dimensions differ in record {record_index}")
+            images.append(image)
+            positives.append(positive)
+            local_negatives.append(negatives)
+            sample_ids.append(record_index)
+
+    if not images:
+        raise ValueError("No positive text features were found")
+
+    image_matrix = np.stack(images)
+    positive_matrix = np.stack(positives)
+    local_matrix = np.stack(local_negatives)
+    sample_ids_array = np.asarray(sample_ids, dtype=np.int64)
+    positive_scores = np.einsum("ij,ij->i", image_matrix, positive_matrix)
+
+    sizes = np.asarray(sample_sizes, dtype=np.int64)
+    starts = np.concatenate(([0], np.cumsum(sizes[:-1])))
+    global_counts = len(positive_matrix) - sizes[sample_ids_array]
+    global_offsets = np.concatenate(([0], np.cumsum(global_counts)))
+    global_total = int(global_offsets[-1])
+    local_count = local_matrix.shape[1]
+    local_total = len(image_matrix) * local_count
+    total_negative_count = global_total + local_total
+
+    rng = np.random.default_rng(seed)
+    selected = rng.choice(
+        total_negative_count,
+        size=min(max_negative_samples, total_negative_count),
+        replace=False,
+    )
+    negative_scores = np.empty(len(selected), dtype=np.float32)
+    global_mask = selected < global_total
+
+    global_selected = selected[global_mask]
+    if global_selected.size:
+        query = np.searchsorted(global_offsets[1:], global_selected, side="right")
+        within_query = global_selected - global_offsets[query]
+        query_sample = sample_ids_array[query]
+        block_start = starts[query_sample]
+        block_size = sizes[query_sample]
+        candidate = within_query + (within_query >= block_start) * block_size
+        negative_scores[global_mask] = np.einsum(
+            "ij,ij->i", image_matrix[query], positive_matrix[candidate]
+        )
+
+    local_selected = selected[~global_mask] - global_total
+    if local_selected.size:
+        query = local_selected // local_count
+        perturbation = local_selected % local_count
+        negative_scores[~global_mask] = np.einsum(
+            "ij,ij->i", image_matrix[query], local_matrix[query, perturbation]
+        )
+
+    return SimilaritySamples(
+        positive=np.clip(positive_scores, -1.0, 1.0),
+        negative=np.clip(negative_scores, -1.0, 1.0),
+    )
 
 def collect_similarity_by_type(
     triplets: PerturbationTriplets,

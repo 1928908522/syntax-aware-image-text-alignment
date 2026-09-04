@@ -124,7 +124,7 @@ python scripts/evaluate/analyze_dataset_statistics.py \
 
 | 输出 | 子命令 | 含义 |
 | --- | --- | --- |
-| `hist.png` | `margin` | 正负相似度间隔 |
+| `hist.png` | `similarity-kde` | 正、负文本相似度 KDE 分布 |
 | `triangle.png` | `anchor-pca` | 相对锚点的 PCA 分布 |
 | `structure.png` | `structure-pca` | 聚类中心与半径 |
 | `triple.png` | `triplet` | 正样本和随机负样本距离 |
@@ -134,7 +134,7 @@ python scripts/evaluate/analyze_dataset_statistics.py \
 示例：
 
 ```bash
-python scripts/evaluate/generate_figures.py margin \
+python scripts/evaluate/generate_figures.py similarity-kde \
   --baseline-features /path/to/features/smartclip-all.pt \
   --method-features /path/to/features/method-all.pt \
   --output /path/to/results/hist.png \
@@ -142,4 +142,4 @@ python scripts/evaluate/generate_figures.py margin \
 ```
 
 支持时可使用 `--language zh --font-family SimSun` 生成中文标签。模型对比使用共同的
-样本索引、PCA 空间和直方图范围，避免旧实验脚本中的采样差异。
+样本索引、PCA 空间和相似度范围，避免旧实验脚本中的采样差异。

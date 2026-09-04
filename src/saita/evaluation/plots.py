@@ -12,6 +12,7 @@ from saita.evaluation.feature_analysis import (
     DEFAULT_PERTURBATION_NAMES,
     PerturbationTriplets,
     collect_perturbation_triplets,
+    collect_kde_similarity_samples,
     collect_similarity_by_type,
     compute_distribution_overlap,
     compute_margin_statistics,
@@ -162,6 +163,97 @@ def plot_margin_distribution(
         "method_mean_margin": method_stats.mean,
     }
 
+
+def plot_similarity_kde(
+    baseline_records,
+    method_records,
+    output_path: Path,
+    max_negative_samples: int = 30_000,
+    seed: int = 42,
+    negative_keys: Sequence[str] = DEFAULT_NEGATIVE_KEYS,
+    dataset_name: str = "Flickr30k",
+    language: str = "en",
+    font_family: str | None = None,
+    dpi: int = 300,
+) -> dict[str, float]:
+    """Plot positive and global/local negative cosine-similarity KDE curves."""
+    try:
+        from scipy.stats import gaussian_kde
+    except ImportError as error:
+        raise ImportError("Install the project 'figures' extra") from error
+
+    plt = _pyplot(font_family)
+    text = _labels(language)
+    baseline = collect_kde_similarity_samples(
+        baseline_records, max_negative_samples, seed, negative_keys
+    )
+    method = collect_kde_similarity_samples(
+        method_records, max_negative_samples, seed, negative_keys
+    )
+    grid = np.linspace(-0.5, 1.0, 700)
+
+    figure, axis = plt.subplots(figsize=(3.35, 2.55))
+    for samples, color, label in (
+        (method, "#FF7F0E", text["method"]),
+        (baseline, "#7F7F7F", text["baseline"]),
+    ):
+        positive_kde = gaussian_kde(samples.positive)
+        positive_kde.set_bandwidth(positive_kde.factor * 0.9)
+        negative_kde = gaussian_kde(samples.negative)
+        negative_kde.set_bandwidth(negative_kde.factor * 0.9)
+        positive_density = positive_kde(grid)
+        negative_density = negative_kde(grid)
+        axis.fill_between(grid, positive_density, color=color, alpha=0.38)
+        axis.plot(
+            grid,
+            positive_density,
+            color=color,
+            linewidth=2.0,
+            label=f"{label} {text['positive']}",
+        )
+        axis.plot(
+            grid,
+            negative_density,
+            color=color,
+            linewidth=2.0,
+            linestyle="--",
+            label=f"{label} {text['negative']}",
+        )
+        axis.axvline(
+            samples.positive.mean(), color=color, linewidth=1.2, alpha=0.72
+        )
+
+    title = (
+        f"{dataset_name}扰动测试集\n模型特征向量相似度KDE分布"
+        if language == "zh"
+        else f"{dataset_name} Perturbation Test Set\nFeature Similarity KDE"
+    )
+    axis.set_title(title, fontsize=10.5, pad=5)
+    axis.set_xlabel(text["similarity"], fontsize=10.5, labelpad=3)
+    axis.set_ylabel(text["density"], fontsize=10.5, labelpad=3)
+    axis.set_xlim(-0.5, 1.0)
+    axis.legend(
+        frameon=True,
+        fancybox=False,
+        fontsize=7.8,
+        ncol=2,
+        loc="upper left",
+        borderpad=0.35,
+        handlelength=2.5,
+        columnspacing=0.8,
+    )
+    _limit_numeric_ticks(axis, x_ticks=5, y_ticks=4)
+    axis.grid(color="#C7C7C7", linewidth=0.6, alpha=0.65)
+    axis.spines[["top", "right"]].set_visible(False)
+    figure.tight_layout(pad=0.4)
+    _finish_figure(plt, figure, output_path, dpi)
+    return {
+        "baseline_positive_mean": float(baseline.positive.mean()),
+        "baseline_negative_mean": float(baseline.negative.mean()),
+        "method_positive_mean": float(method.positive.mean()),
+        "method_negative_mean": float(method.negative.mean()),
+        "negative_samples_per_model": float(len(method.negative)),
+    }
 
 def _shared_relative_projection(
     baseline: PerturbationTriplets,

@@ -70,7 +70,7 @@ image-text representation space. The figures are reproducible with
 <table>
   <tr>
     <td align="center" width="50%"><img src="docs/assets/results/syntax_interference_correlation.png" alt="Syntax-interference correlation"><br><b>Syntax-interference correlation</b></td>
-    <td align="center" width="50%"><img src="docs/assets/results/similarity_margin_distribution.png" alt="Similarity margin distribution"><br><b>Positive-negative similarity margin</b></td>
+    <td align="center" width="50%"><img src="docs/assets/results/similarity_kde_distribution.png" alt="Positive and negative similarity KDE"><br><b>Positive and negative similarity KDE</b></td>
   </tr>
   <tr>
     <td align="center" width="50%"><img src="docs/assets/results/anchor_relative_pca.png" alt="Anchor-relative PCA"><br><b>Anchor-relative PCA distribution</b></td>

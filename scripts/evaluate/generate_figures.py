@@ -23,6 +23,7 @@ from saita.evaluation.plots import (
     plot_anchor_relative_pca,
     plot_distribution_overlap,
     plot_margin_distribution,
+    plot_similarity_kde,
     plot_structure_pca,
     plot_triplet_distances,
 )
@@ -54,7 +55,13 @@ def parse_args() -> argparse.Namespace:
     add_path_config_argument(parser)
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    margin = subparsers.add_parser("margin", help="Reproduce hist.png")
+    kde = subparsers.add_parser("similarity-kde", help="Reproduce hist.png")
+    _add_comparison_arguments(kde)
+    kde.add_argument("--max-negative-samples", type=int, default=30_000)
+    kde.add_argument("--seed", type=int, default=42)
+    kde.add_argument("--dataset-name", default="Flickr30k")
+
+    margin = subparsers.add_parser("margin", help="Plot margin histogram and CDF")
     _add_comparison_arguments(margin)
     margin.add_argument("--bins", type=int, default=30)
 
@@ -130,6 +137,24 @@ def main() -> None:
             save_syntax_statistics(result, args.statistics_output)
         return
 
+    if args.command == "similarity-kde":
+        baseline_records = load_feature_shard(args.baseline_features)
+        method_records = load_feature_shard(args.method_features)
+        negative_keys = tuple(args.negative_key or DEFAULT_NEGATIVE_KEYS)
+        metrics = plot_similarity_kde(
+            baseline_records,
+            method_records,
+            args.output,
+            args.max_negative_samples,
+            args.seed,
+            negative_keys,
+            args.dataset_name,
+            args.language,
+            args.font_family,
+            args.dpi,
+        )
+        _save_metrics(metrics, args.metrics_output)
+        return
     if args.command == "triplet":
         baseline_records = load_feature_shard(args.baseline_features)
         method_records = load_feature_shard(args.method_features)
