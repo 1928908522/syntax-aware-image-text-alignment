@@ -19,6 +19,7 @@ configs/paths.local.json
 *.pth
 *.pkl
 *.npy
+!docs/assets/ranks/*.npy
 *.npz
 
 # Logs and temporary files
